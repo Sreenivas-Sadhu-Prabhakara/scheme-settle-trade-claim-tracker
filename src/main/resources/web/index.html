@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Scheme Settle — Trade Claim Tracker · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Scheme Settle <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag datafile" id="data-file" title="Where your schemes, sales and credit notes are stored"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Retail · FMCG distribution · India + Philippines</p>
+    <h1>Trade scheme claim tracker</h1>
+    <p class="lede">Model each company scheme from its circular, let the claim accrue as sales post, and reconcile what you lodged against the credit notes the company actually settles — so no scheme goes unclaimed or quietly short-paid.</p>
+    <div class="who">
+      <span class="pill">Sub-distributors &amp; super-stockists</span>
+      <span class="pill reg">Company circular · GST credit notes (s.34 CGST Act) · PH VAT</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <section class="panel">
+    <div class="stats" id="totals"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Schemes</h2>
+    <div class="tablewrap"><table class="board" id="schemes"></table></div>
+    <div class="btnrow">
+      <button class="btn ghost" type="button" id="new-scheme">New scheme</button>
+      <a class="btn ghost" href="/api/register.csv" id="register">Download register CSV</a>
+    </div>
+  </section>
+
+  <section class="panel card-ish" id="scheme-form-panel" hidden>
+    <h2 id="scheme-form-title">New scheme</h2>
+    <form id="scheme-form">
+      <div class="grid3">
+        <div class="field"><label for="f-company">Company (principal)</label><input type="text" id="f-company" required></div>
+        <div class="field"><label for="f-circular">Circular reference <span class="hint">the source of truth</span></label><input type="text" id="f-circular"></div>
+        <div class="field"><label for="f-name">Scheme name</label><input type="text" id="f-name" required></div>
+        <div class="field"><label for="f-from">Valid from</label><input type="date" id="f-from" required></div>
+        <div class="field"><label for="f-to">Valid to</label><input type="date" id="f-to" required></div>
+        <div class="field"><label for="f-claimBy">Claim by <span class="hint">deadline in the circular</span></label><input type="date" id="f-claimBy"></div>
+      </div>
+      <div class="field"><label for="f-skus">SKUs covered <span class="hint">comma or space separated; a trailing * matches a prefix, e.g. CLG-PASTE-*</span></label><input type="text" id="f-skus" required></div>
+      <div class="grid3">
+        <div class="field"><label for="f-mechanic">Mechanic</label>
+          <select id="f-mechanic"><option value="SLAB">Slabs (value or quantity)</option><option value="BUY_X_GET_Y">Buy X get Y free</option></select></div>
+        <div class="field"><label for="f-scope">Evaluated</label>
+          <select id="f-scope"><option value="INVOICE">Per invoice</option><option value="RETAILER">Per retailer, over the period (QPS)</option><option value="DISTRIBUTOR">Distributor total, over the period</option></select></div>
+        <div class="field"><label for="f-cap">Cap on the claim <span class="hint">optional</span></label><input type="text" id="f-cap" inputmode="decimal"></div>
+      </div>
+      <div id="slab-block">
+        <div class="field"><label for="f-basis">Slab thresholds are in</label>
+          <select id="f-basis"><option value="VALUE">Taxable value</option><option value="UNITS">Units</option></select></div>
+        <p class="hint">The highest slab reached applies to the whole quantity or value of the group, as most circulars word it. A percentage is always of the taxable value.</p>
+        <div class="tablewrap"><table class="board" id="slabs"></table></div>
+        <div class="btnrow"><button class="btn ghost" type="button" id="add-slab">Add slab</button></div>
+      </div>
+      <div id="bxgy-block" class="grid3" hidden>
+        <div class="field"><label for="f-buyQty">Buy (X units)</label><input type="text" id="f-buyQty" inputmode="numeric"></div>
+        <div class="field"><label for="f-freeQty">Get free (Y units)</label><input type="text" id="f-freeQty" inputmode="numeric"></div>
+        <div class="field"><label for="f-freeUnitValue">Reimbursed per free unit <span class="hint">as the circular says</span></label><input type="text" id="f-freeUnitValue" inputmode="decimal"></div>
+      </div>
+      <div class="field"><label for="f-notes">Notes</label><input type="text" id="f-notes"></div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save scheme</button>
+        <button class="btn ghost" type="button" id="cancel-scheme">Cancel</button>
+        <button class="btn ghost danger" type="button" id="delete-scheme" hidden>Delete scheme</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel" id="scheme-panel" hidden>
+    <div class="result-primary" id="verdict"></div>
+    <ul class="findings" id="findings"></ul>
+
+    <h2>What the sales earned</h2>
+    <p class="hint" id="terms-text"></p>
+    <div class="tablewrap"><table class="board" id="lines"></table></div>
+
+    <h2>Claims lodged</h2>
+    <div class="tablewrap"><table class="board" id="lodgements"></table></div>
+    <form id="lodge-form" class="grid4">
+      <div class="field"><label for="l-claimNo">Claim number</label><input type="text" id="l-claimNo" required></div>
+      <div class="field"><label for="l-date">Lodged on</label><input type="date" id="l-date" required></div>
+      <div class="field"><label for="l-amount">Amount <span class="hint">blank = all unlodged</span></label><input type="text" id="l-amount" inputmode="decimal"></div>
+      <div class="field"><label for="l-note">Note</label><input type="text" id="l-note"></div>
+      <div class="btnrow"><button class="btn primary" type="submit" id="lodge-save">Record claim</button></div>
+    </form>
+
+    <h2>Credit notes allocated</h2>
+    <div class="tablewrap"><table class="board" id="settlements"></table></div>
+
+    <div class="btnrow">
+      <a class="btn primary" id="open-sheet" target="_blank" rel="noopener">Open claim statement</a>
+      <a class="btn ghost" id="csv-sheet">Download claim lines CSV</a>
+      <button class="btn ghost" type="button" id="edit-scheme">Edit terms</button>
+    </div>
+    <form id="close-form" class="closerow">
+      <div class="field"><label for="c-note" id="c-label">Close the scheme</label><input type="text" id="c-note" placeholder="Why — e.g. short-settlement of ₹140 accepted by ASM"></div>
+      <div class="btnrow"><button class="btn ghost" type="submit" id="close-btn">Close scheme</button></div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Sales</h2>
+    <p class="hint">Post each sales invoice with its taxable line values (before GST/VAT). A return names the invoice it reverses and counts against that invoice's scheme period, even if it is dated later.</p>
+    <form id="sale-form" class="card-ish">
+      <div class="grid4">
+        <div class="field"><label for="s-invoiceNo">Invoice number</label><input type="text" id="s-invoiceNo" required></div>
+        <div class="field"><label for="s-date">Date</label><input type="date" id="s-date" required></div>
+        <div class="field"><label for="s-retailer">Retailer</label><input type="text" id="s-retailer"></div>
+        <div class="field"><label for="s-returnOf">Return of invoice <span class="hint">returns only</span></label><input type="text" id="s-returnOf"></div>
+      </div>
+      <div class="tablewrap"><table class="board" id="sale-lines"></table></div>
+      <div class="btnrow">
+        <button class="btn ghost" type="button" id="add-line">Add line</button>
+        <button class="btn primary" type="submit">Post invoice</button>
+      </div>
+    </form>
+    <details class="card-ish">
+      <summary>Import sales from CSV</summary>
+      <p class="hint">One row per invoice line, with a header row naming the columns: <code>invoice, date, retailer, sku, qty, value</code> and, for returns, <code>return_of</code>. Dates as YYYY-MM-DD; value is the taxable line value. The whole file is posted or none of it.</p>
+      <div class="field"><label for="csv-file">CSV file</label><input type="file" id="csv-file" accept=".csv,text/csv"></div>
+      <div class="field"><label for="csv-text">or paste it</label><textarea id="csv-text" rows="5" spellcheck="false"></textarea></div>
+      <div class="btnrow"><button class="btn primary" type="button" id="csv-import">Import</button></div>
+    </details>
+    <p class="hint" id="sales-count"></p>
+    <div class="tablewrap"><table class="board" id="sales"></table></div>
+  </section>
+
+  <section class="panel">
+    <h2>Credit notes from companies</h2>
+    <p class="hint">Record each credit note as received and spread its value before tax across the schemes it settles. A company that settles three schemes in one note gets three allocation lines; anything not allocated stays visible as unexplained.</p>
+    <form id="note-form" class="card-ish">
+      <h3 id="note-form-title">New credit note</h3>
+      <div class="grid4">
+        <div class="field"><label for="n-company">Company</label><input type="text" id="n-company" required></div>
+        <div class="field"><label for="n-number">Credit note number</label><input type="text" id="n-number" required></div>
+        <div class="field"><label for="n-date">Date</label><input type="date" id="n-date" required></div>
+        <div class="field"><label for="n-kind">Kind</label>
+          <select id="n-kind"><option value="FINANCIAL">Financial (no tax)</option><option value="TAX">Tax credit note (GST/VAT)</option></select></div>
+        <div class="field"><label for="n-taxable">Value before tax</label><input type="text" id="n-taxable" inputmode="decimal" required></div>
+        <div class="field"><label for="n-tax">Tax on the note</label><input type="text" id="n-tax" inputmode="decimal"></div>
+        <div class="field wide"><label for="n-note">Note</label><input type="text" id="n-note"></div>
+      </div>
+      <div class="tablewrap"><table class="board" id="allocs"></table></div>
+      <div class="btnrow">
+        <button class="btn ghost" type="button" id="add-alloc">Add allocation</button>
+        <button class="btn primary" type="submit">Save credit note</button>
+        <button class="btn ghost" type="button" id="cancel-note" hidden>Cancel edit</button>
+      </div>
+    </form>
+    <div class="tablewrap"><table class="board" id="notes"></table></div>
+  </section>
+
+  <section class="panel">
+    <h2>Settings</h2>
+    <form id="settings-form" class="grid4">
+      <div class="field"><label for="g-currency">Currency</label>
+        <select id="g-currency"><option value="INR">INR ₹</option><option value="PHP">PHP ₱</option></select></div>
+      <div class="field"><label for="g-tolerance">Settled within <span class="hint">counts as settled</span></label><input type="text" id="g-tolerance" inputmode="decimal"></div>
+      <div class="field"><label for="g-warnDays">Warn days before deadline</label><input type="text" id="g-warnDays" inputmode="numeric"></div>
+      <div class="field"><label for="g-ageDays">Chase claims older than (days)</label><input type="text" id="g-ageDays" inputmode="numeric"></div>
+      <div class="btnrow"><button class="btn ghost" type="submit">Save settings</button></div>
+    </form>
+  </section>
+
+  <div class="note">
+    <p>A reconciliation aid, not accounting or tax advice. The company's scheme circular is the source of truth for every rate, slab and deadline you type in. Whether a credit note should carry GST/VAT, and whether a post-sale discount reduces the value of supply, depends on the current law and the terms agreed before the sale — check current rules with your accountant.</p>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span>Nothing leaves this machine</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

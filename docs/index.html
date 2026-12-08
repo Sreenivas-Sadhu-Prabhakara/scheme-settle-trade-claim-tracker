@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Scheme Settle — Trade Claim Tracker · Open MSME</title>
+<meta name="description" content="A free, local tool for FMCG distributors: model each company trade scheme (slabs, buy-X-get-Y, QPS), accrue the claim automatically as sales post, and reconcile it against the credit notes the company actually settles.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Scheme Settle <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Retail · FMCG distribution · India + Philippines</p>
+    <h1>Scheme Settle: never lose a trade claim again</h1>
+    <p class="lede">A distributor runs dozens of company schemes at once — value slabs, buy-ten-get-one, quarterly quantity targets — and passes the discounts on to retailers in the expectation of being paid back. When the accrual lives in a chaotic spreadsheet, claims go unlodged, deadlines lapse, and credit notes arrive short with nobody noticing. This tool models each scheme from its circular, accrues the claim from your sales, and reconciles it against what the company actually credits.</p>
+    <div class="who">
+      <span class="pill">FMCG sub-distributors &amp; super-stockists</span>
+      <span class="pill reg">Company circulars · CGST Act s.15(3), s.34 · NIRC s.106</span>
+      <span class="pill">One jar, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <div class="featgrid">
+      <div class="feat"><h3>Model the scheme</h3><p>Company, circular reference, validity, claim deadline, the SKUs covered (with prefix wildcards like <code>CLG-PASTE-*</code>), the mechanic, and an optional cap.</p></div>
+      <div class="feat"><h3>Accrue as sales post</h3><p>Post invoices one by one or import a month's CSV. Every scheme's claim is recomputed from the invoices, so it can never drift from the sales behind it.</p></div>
+      <div class="feat"><h3>Lodge and track</h3><p>Record each claim you file. The tool refuses to over-claim, asks for a supplementary claim when later sales add to it, and flags a claim that later returns no longer support.</p></div>
+      <div class="feat"><h3>Reconcile credit notes</h3><p>Spread each credit note across the schemes it settles. Short-settled, over-settled, unallocated and long-unpaid claims are named with the exact amount.</p></div>
+    </div>
+
+    <h3>Scheme mechanics</h3>
+    <ul>
+      <li><strong>Slabs</strong> on taxable value or on units. Each slab pays a percentage of value, an amount per unit, or a flat amount. The highest slab reached applies to the whole quantity or value of the group — the way most circulars word it.</li>
+      <li><strong>Buy X get Y</strong>: for every complete set of X units sold, Y free units, reimbursed at the value per free unit the circular states.</li>
+      <li>Evaluated <strong>per invoice</strong> (on-invoice trade discount), <strong>per retailer over the period</strong> (retailer QPS), or on the <strong>distributor's total over the period</strong> (target / QPS scheme).</li>
+    </ul>
+    <p>A sale counts if its invoice date is inside the scheme's validity. A <strong>return</strong> names the invoice it reverses and counts against that invoice — in its group and its scheme period — even when the return is dated after the scheme ended. Returns cannot exceed what the invoice still has unreturned. For each group the tool also shows the <strong>headroom</strong> to the next slab or free set, which is what a salesman wants to know mid-month.</p>
+
+    <h3>Status of every scheme</h3>
+    <table class="breakdown">
+      <tr><td><strong>Running</strong></td><td>Inside its validity, nothing lodged yet.</td></tr>
+      <tr><td><strong>To lodge</strong></td><td>Ended, earned money, nothing lodged. Warns as the claim deadline nears; once it passes, the unlodged amount is flagged as at risk of lapsing.</td></tr>
+      <tr><td><strong>Lodged, awaiting credit note</strong></td><td>Claimed, nothing credited. Flagged when older than your follow-up limit (60 days by default).</td></tr>
+      <tr><td><strong>Short-settled</strong></td><td>Credit notes allocated less than claimed, beyond your tolerance. Shows the shortfall.</td></tr>
+      <tr><td><strong>Settled / Over-settled</strong></td><td>Credit matches the claim within tolerance, or exceeds it.</td></tr>
+      <tr><td><strong>Closed</strong></td><td>You accepted the outcome, with a written note (e.g. short-settlement agreed with the area manager).</td></tr>
+    </table>
+
+    <h2>Who it's for</h2>
+    <p>FMCG sub-distributors and super-stockists in India and the Philippines who pass company schemes on to retailers and claim them back — usually one accountant, a DMS or billing software that exports sales, and several principals each issuing their own circulars and credit notes.</p>
+
+    <h2>The rules it works with</h2>
+    <table class="breakdown">
+      <tr><td><strong>The principal's scheme circular</strong></td><td>The source of truth for every slab, rate, SKU list, validity and claim deadline. The tool only computes what you transcribe from it; keep the circular reference on each scheme.</td></tr>
+      <tr><td><strong>India — CGST Act 2017, section 34</strong></td><td>Credit notes issued by a supplier against a taxable supply. The tool records whether a company credit note is a tax credit note (with GST) or a financial credit note (without), and reconciles claims on the value before tax.</td></tr>
+      <tr><td><strong>India — CGST Act 2017, section 15(3)</strong></td><td>When a discount is excluded from the value of supply: shown on the invoice at the time of supply, or given afterwards under an agreement made before the supply and linked to the invoices, with the recipient reversing the matching input tax credit. Whether a given scheme meets this is a question for your accountant; the tool does not decide it.</td></tr>
+      <tr><td><strong>India — CBIC Circular No. 92/11/2019-GST</strong></td><td>Clarifies the GST treatment of sales promotion schemes such as buy-one-get-one and discounts. Referenced for reading, not encoded.</td></tr>
+      <tr><td><strong>Philippines — NIRC section 106</strong></td><td>VAT on the sale of goods, including how sales returns, allowances and discounts affect gross sales. The tool keeps VAT on a credit note as a separate figure; check current rules and BIR issuances.</td></tr>
+    </table>
+    <p>No tax rate is built in. Any tax on a credit note is typed in from the note itself.</p>
+
+    <h2>Worked example</h2>
+    <p>Colgate circular CIR/2026/101 runs 1–31 October: on CLG SKUs, an invoice from ₹10,000 earns 2%, from ₹25,000 earns 3%, claim by 20 December.</p>
+    <pre>INV-1001  3 Oct  Sri Ganesh Stores   ₹12,750.00  slab 1 (2%)   ₹255.00
+                                                 ₹12,250.00 to the next slab
+INV-1002 10 Oct  Lakshmi Traders     ₹30,000.00
+RET-1     5 Nov  return of INV-1002  −₹5,000.00
+                 net                 ₹25,000.00  slab 2 (3%)   ₹750.00
+                                                 accrued      ₹1,005.00</pre>
+    <p>The return is dated after the scheme ended but still reduces INV-1002, which stays in slab 2 at exactly ₹25,000. You lodge claim CLM-77 for ₹1,005.00 on 12 November. On 30 November Colgate issues tax credit note CN-5501 for ₹1,500.00 + ₹270.00 GST, and you allocate ₹900.00 of it to this scheme:</p>
+    <pre>S1  Short-settled — accrued ₹1,005.00
+    lodged ₹1,005.00 · settled ₹900.00 · claimed not paid ₹105.00
+act Short-settled by ₹105.00: claimed ₹1,005.00, credit notes allocated ₹900.00.
+Credit notes unallocated: ₹600.00</pre>
+    <p>The unallocated ₹600.00 stays visible until you find which scheme it pays — often the soap 10+1 scheme that is still waiting to be lodged. The printable claim statement lists every earning invoice for the company's scheme team; the register CSV gives your accountant one row per scheme.</p>
+
+    <h2>Install &amp; run</h2>
+    <p>One jar, nothing outside the JDK — no Spring, no runtime dependencies. With Java 21 or later and Maven:</p>
+    <pre>git clone https://github.com/Sreenivas-Sadhu-Prabhakara/scheme-settle-trade-claim-tracker
+cd scheme-settle-trade-claim-tracker
+mvn -q package
+java -jar target/scheme-settle-trade-claim-tracker.jar
+
+# choose a different port or data file
+java -jar target/scheme-settle-trade-claim-tracker.jar -addr 127.0.0.1:8137 -data ~/schemes.json
+
+# run the tests
+mvn -q test</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. It binds to the loopback address, so it is not reachable from your network unless you deliberately change <code>-addr</code>.</p>
+
+    <h3>Sales CSV</h3>
+    <pre>invoice,date,retailer,sku,qty,value,return_of
+INV-1002,2026-10-10,Lakshmi Traders,CLG-PASTE-100G,300,30000,
+RET-1,2026-11-05,,CLG-PASTE-100G,50,5000,INV-1002</pre>
+    <p>One row per invoice line, columns in any order, value as the taxable line value, dates as YYYY-MM-DD. A file is posted whole or not at all.</p>
+
+    <h2>What it stores</h2>
+    <p>One JSON file at the path given by <code>-data</code>, shown in the interface. Money is kept in whole paise or centavos, never in floating point; percentages in basis points. Writes are atomic with owner-only permissions, and a refused change is rolled back. The tool makes no outbound network call of any kind — no account, no telemetry, no connection to any company portal or DMS.</p>
+
+    <h2>Scope and accuracy</h2>
+    <div class="note">
+      <p>A reconciliation aid, not accounting or tax advice. It does not read circulars or credit notes for you, connect to a DMS or company portal, post accounting entries, compute GST/VAT or decide whether a discount qualifies under section 15(3), handle incremental (only-above-the-threshold) slabs, schemes on mixed SKU baskets with per-SKU targets, or claims in a currency other than INR or PHP. Free goods given to retailers are valued only at the rate you enter per free unit.</p>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>
